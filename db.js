@@ -252,17 +252,34 @@ async function seedInitialDataIfNeeded() {
   await dbPut(STORES.META, { key: "seeded_v1", value: true });
 }
 
+const DEFAULT_STUDENT_ROSTER = [
+  "권나원", "김서현", "노은찬", "박유찬", "백현준",
+  "서준우", "서현서", "신주아", "안시연", "양하영",
+  "오연서", "오예준", "이민섭", "이성민", "이예진",
+  "이주원", "이진원", "장선웅", "전형진", "정우제"
+];
+
+function buildDefaultStudentAccounts() {
+  return DEFAULT_STUDENT_ROSTER.map((name, idx) => {
+    const num = String(idx + 1).padStart(2, "0");
+    return {
+      id: `acc_stu_${idx + 1}`,
+      username: `stu${num}`,
+      password: "1234",
+      name,
+      role: "student",
+      createdAt: Date.now() + idx
+    };
+  });
+}
+
 async function seedDefaultAccountsIfNeeded() {
   const existing = await dbGetAll(STORES.ACCOUNTS);
   if (existing.length > 0) return;
 
   const defaults = [
     { id: "acc_teacher", username: "teacher", password: "1234", name: "담임 선생님", role: "teacher", createdAt: Date.now() },
-    { id: "acc_stu_1", username: "minjun", password: "1234", name: "김민준", role: "student", createdAt: Date.now() },
-    { id: "acc_stu_2", username: "seoyeon", password: "1234", name: "이서연", role: "student", createdAt: Date.now() },
-    { id: "acc_stu_3", username: "jiho", password: "1234", name: "박지호", role: "student", createdAt: Date.now() },
-    { id: "acc_stu_4", username: "sua", password: "1234", name: "최수아", role: "student", createdAt: Date.now() },
-    { id: "acc_stu_5", username: "yejun", password: "1234", name: "정예준", role: "student", createdAt: Date.now() }
+    ...buildDefaultStudentAccounts()
   ];
 
   for (const acc of defaults) {
@@ -315,15 +332,15 @@ async function seedDefaultGroupsIfNeeded() {
       id: "grp_1",
       name: "1모둠 (해바라기)",
       topic: "과학 발표 자료 역할 나누기",
-      members: ["김민준", "이서연"],
-      memo: "발표 자료 조사: 민준 / 그림 및 PPT 정리: 서연",
+      members: ["권나원", "김서현"],
+      memo: "발표 자료 조사: 나원 / 그림 및 PPT 정리: 서현",
       createdAt: Date.now() - 3600000 * 2
     },
     {
       id: "grp_2",
       name: "2모둠 (푸른별)",
       topic: "모둠 독서 신문 만들기 회의",
-      members: ["박지호", "최수아", "정예준"],
+      members: ["노은찬", "박유찬", "백현준"],
       memo: "이번 주 금요일까지 각자 읽은 책 한 줄 평 모으기",
       createdAt: Date.now() - 3600000
     }
@@ -356,10 +373,10 @@ async function seedDefaultBoardPostsIfNeeded() {
     id: "bpost_1",
     title: "1모둠 과학 발표 활동 계획서",
     groupName: "1모둠 (해바라기)",
-    author: "김민준",
+    author: "권나원",
     authorRole: "student",
-    mentions: ["김민준", "이서연"],
-    body: "1. 일시: 이번 주 목요일 점심시간\n2. 장소: 과학실 앞 모둠 책상\n3. 준비물: 색지, 싸인펜, 조사한 자료\n@이서연 친구는 발표 그림 자료를 가져와 주세요!",
+    mentions: ["권나원", "김서현"],
+    body: "1. 일시: 이번 주 목요일 점심시간\n2. 장소: 과학실 앞 모둠 책상\n3. 준비물: 색지, 싸인펜, 조사한 자료\n@김서현 친구는 발표 그림 자료를 가져와 주세요!",
     fileBlob: null,
     fileName: "",
     fileSize: 0,

@@ -305,6 +305,20 @@ async function loadAllData() {
     });
     await dbPut(STORES.META, { key: "teacher_pw_reset_v1", value: true });
   }
+  // One-time student roster update (20 students in ㄱ, ㄴ, ㄷ order)
+  const rosterFlag = await dbGet(STORES.META, "roster_seed_20_v1");
+  if (!rosterFlag) {
+    const allAccs = await dbGetAll(STORES.ACCOUNTS);
+    for (const acc of allAccs) {
+      if (acc.role === "student") {
+        await dbDelete(STORES.ACCOUNTS, acc.id);
+      }
+    }
+    for (const stuAcc of buildDefaultStudentAccounts()) {
+      await dbPut(STORES.ACCOUNTS, stuAcc);
+    }
+    await dbPut(STORES.META, { key: "roster_seed_20_v1", value: true });
+  }
   const [assignments, submissions, materials, announcements, notifications, comments, accounts, discussions, discussionMessages, groups, groupMessages, boardPosts, album, classes, unitTests, unitTestSubmissions] = await Promise.all([
     dbGetAll(STORES.ASSIGNMENTS),
     dbGetAll(STORES.SUBMISSIONS),
