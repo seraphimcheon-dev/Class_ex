@@ -55,6 +55,9 @@ const state = {
   rankingCategoryFilter: "all",
   rankingSource: "assignments", // "assignments" | "unittests"
   rankingSort: "total",
+  rankingPeriodType: "all", // "all" | "month" | "semester"
+  rankingMonth: String(new Date().getMonth() + 1),
+  rankingSemester: new Date().getMonth() + 1 <= 7 ? "1" : "2",
   unitTests: [],
   unitTestSubmissions: [],
   unitTestSubjectFilter: "all",
@@ -1182,7 +1185,7 @@ function setupEventListeners() {
     showToast("카테고리가 저장되었습니다.");
   });
 
-  // Ranking Source & Sort Filter
+  // Ranking Source, Period & Sort Filter
   document.querySelectorAll("#rankingSourceFilter .pill").forEach((pill) => {
     pill.addEventListener("click", () => {
       state.rankingSource = pill.dataset.source;
@@ -1190,6 +1193,38 @@ function setupEventListeners() {
       document.querySelectorAll("#rankingSourceFilter .pill").forEach((p) => p.classList.remove("active"));
       pill.classList.add("active");
       renderCategoriesUI();
+      renderRanking();
+    });
+  });
+
+  const monthSel = document.getElementById("rankingMonthSelect");
+  if (monthSel) {
+    monthSel.innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const m = String(i + 1);
+      return `<option value="${m}" ${m === state.rankingMonth ? "selected" : ""}>${m}월</option>`;
+    }).join("");
+    monthSel.addEventListener("change", (e) => {
+      state.rankingMonth = e.target.value;
+      renderRanking();
+    });
+  }
+
+  const semSel = document.getElementById("rankingSemesterSelect");
+  if (semSel) {
+    semSel.value = state.rankingSemester;
+    semSel.addEventListener("change", (e) => {
+      state.rankingSemester = e.target.value;
+      renderRanking();
+    });
+  }
+
+  document.querySelectorAll("#rankingPeriodTypeFilter .pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.rankingPeriodType = pill.dataset.period;
+      document.querySelectorAll("#rankingPeriodTypeFilter .pill").forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      if (monthSel) monthSel.classList.toggle("hidden", state.rankingPeriodType !== "month");
+      if (semSel) semSel.classList.toggle("hidden", state.rankingPeriodType !== "semester");
       renderRanking();
     });
   });
@@ -1856,6 +1891,30 @@ function isSubmissionLate(sub, parentItem, isUnitTest) {
   return Number.isFinite(dueEndMs) && sub.submittedAt > dueEndMs;
 }
 
+function getItemMonth(timestamp, fallbackDateStr) {
+  if (Number.isFinite(timestamp)) {
+    return new Date(timestamp).getMonth() + 1;
+  }
+  if (fallbackDateStr) {
+    const dt = new Date(`${fallbackDateStr}T00:00:00`);
+    if (!Number.isNaN(dt.getTime())) return dt.getMonth() + 1;
+  }
+  return null;
+}
+
+function matchesRankingPeriod(timestamp, fallbackDateStr) {
+  if (state.rankingPeriodType === "all") return true;
+  const month = getItemMonth(timestamp, fallbackDateStr);
+  if (!month) return false;
+  if (state.rankingPeriodType === "month") {
+    return month === Number(state.rankingMonth);
+  }
+  if (state.rankingPeriodType === "semester") {
+    return state.rankingSemester === "1" ? month >= 1 && month <= 7 : month >= 8 && month <= 12;
+  }
+  return true;
+}
+
 function renderRanking() {
   const container = document.getElementById("rankingList");
   if (!container) return;
@@ -1871,14 +1930,18 @@ function renderRanking() {
       ? null
       : new Set(sourceItems.filter((item) => item.subject === state.rankingCategoryFilter).map((item) => item.id));
 
-  const scopedSubmissions = targetIds
-    ? sourceSubs.filter((s) => targetIds.has(s[itemKey]))
-    : sourceSubs;
+  const scopedSubmissions = sourceSubs.filter((s) => {
+    if (targetIds && !targetIds.has(s[itemKey])) return false;
+    const parent = itemMap.get(s[itemKey]);
+    return matchesRankingPeriod(s.submittedAt, isUnitTest ? parent?.date : parent?.dueDate);
+  });
 
-  const scopedMaterials =
-    !isUnitTest && state.rankingCategoryFilter !== "all"
-      ? state.materials.filter((m) => m.subject === state.rankingCategoryFilter)
-      : state.materials;
+  const scopedMaterials = state.materials.filter((m) => {
+    if (!isUnitTest && state.rankingCategoryFilter !== "all" && m.subject !== state.rankingCategoryFilter) {
+      return false;
+    }
+    return matchesRankingPeriod(m.createdAt, null);
+  });
 
   const studentNames = new Set(state.accounts.filter((a) => a.role === "student").map((a) => a.name));
   scopedSubmissions.forEach((s) => {

@@ -172,6 +172,16 @@
               <button type="button" class="pill active" data-sort="total">총점 순</button>
               <button type="button" class="pill" data-sort="avg">평균 점수 순</button>
             </div>
+            <div class="filter-pills" id="rankingPeriodTypeFilter">
+              <button type="button" class="pill active" data-period="all">전체 기간</button>
+              <button type="button" class="pill" data-period="month">월별</button>
+              <button type="button" class="pill" data-period="semester">학기별</button>
+            </div>
+            <select id="rankingMonthSelect" class="select-input hidden" title="월 선택"></select>
+            <select id="rankingSemesterSelect" class="select-input hidden" title="학기 선택">
+              <option value="1">1학기 (1~7월)</option>
+              <option value="2">2학기 (8~12월)</option>
+            </select>
           </div>
           <div class="toolbar-right">
             <span class="hint">평가 점수(0~100점) 기준 · 기한 초과 제출 시 <strong>-5점 감점</strong> · 자료 공유 시 <strong>+5점 가산점</strong></span>
