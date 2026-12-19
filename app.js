@@ -1052,7 +1052,7 @@ function setupEventListeners() {
 
       const acc = state.accounts.find((a) => a.username === username && a.password === password);
       if (!acc) {
-        errEl.textContent = "⚠️ 아이디 또는 비밀번호가 올바르지 않습니다. (초기 교사 계정: teacher / 1234)";
+        errEl.textContent = "⚠️ 아이디 또는 비밀번호가 올바르지 않습니다.";
         errEl.classList.remove("hidden");
         return;
       }
@@ -1067,27 +1067,6 @@ function setupEventListeners() {
       errEl.textContent = `⚠️ 로그인 처리 중 오류가 발생했습니다: ${err?.message || err}`;
       errEl.classList.remove("hidden");
     }
-  });
-
-  document.getElementById("btnResetTeacherAccount").addEventListener("click", async () => {
-    if (!confirm("담임 교사 계정을 기본값(아이디: teacher / 비밀번호: 1234)으로 복구할까요?\n(기존 과제·자료·학생 데이터는 그대로 유지됩니다.)")) {
-      return;
-    }
-    const existingTeacher = state.accounts.find((a) => a.role === "teacher");
-    const restored = {
-      id: existingTeacher ? existingTeacher.id : "acc_teacher",
-      username: "teacher",
-      password: "1234",
-      name: existingTeacher ? existingTeacher.name : "담임 선생님",
-      role: "teacher",
-      createdAt: existingTeacher ? existingTeacher.createdAt : Date.now()
-    };
-    await dbPut(STORES.ACCOUNTS, restored);
-    await loadAllData();
-    document.getElementById("loginUsername").value = "teacher";
-    document.getElementById("loginPassword").value = "1234";
-    document.getElementById("loginErrorMsg").classList.add("hidden");
-    showToast("교사 계정이 teacher / 1234로 복구되었습니다. 로그인 버튼을 눌러주세요!");
   });
 
   // Logout
