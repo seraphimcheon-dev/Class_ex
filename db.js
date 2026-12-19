@@ -261,10 +261,10 @@ const DEFAULT_STUDENT_ROSTER = [
 
 function buildDefaultStudentAccounts() {
   return DEFAULT_STUDENT_ROSTER.map((name, idx) => {
-    const num = String(idx + 1).padStart(2, "0");
+    const num = idx + 1;
     return {
-      id: `acc_stu_${idx + 1}`,
-      username: `stu${num}`,
+      id: `acc_stu_${num}`,
+      username: `student${num}`,
       password: "1234",
       name,
       role: "student",

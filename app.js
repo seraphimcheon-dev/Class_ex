@@ -305,8 +305,8 @@ async function loadAllData() {
     });
     await dbPut(STORES.META, { key: "teacher_pw_reset_v1", value: true });
   }
-  // One-time student roster update (20 students in ㄱ, ㄴ, ㄷ order)
-  const rosterFlag = await dbGet(STORES.META, "roster_seed_20_v1");
+  // One-time student roster update (20 students in ㄱ, ㄴ, ㄷ order, student1~student20)
+  const rosterFlag = await dbGet(STORES.META, "roster_seed_20_v2");
   if (!rosterFlag) {
     const allAccs = await dbGetAll(STORES.ACCOUNTS);
     for (const acc of allAccs) {
@@ -317,7 +317,7 @@ async function loadAllData() {
     for (const stuAcc of buildDefaultStudentAccounts()) {
       await dbPut(STORES.ACCOUNTS, stuAcc);
     }
-    await dbPut(STORES.META, { key: "roster_seed_20_v1", value: true });
+    await dbPut(STORES.META, { key: "roster_seed_20_v2", value: true });
   }
   const [assignments, submissions, materials, announcements, notifications, comments, accounts, discussions, discussionMessages, groups, groupMessages, boardPosts, album, classes, unitTests, unitTestSubmissions] = await Promise.all([
     dbGetAll(STORES.ASSIGNMENTS),
