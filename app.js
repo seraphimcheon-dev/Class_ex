@@ -1846,6 +1846,16 @@ window.deleteAccount = async function (accId) {
 
 // ---------- Student Ranking ----------
 
+const LATE_SUBMISSION_PENALTY = 5;
+const MATERIAL_SHARE_BONUS = 5;
+
+function isSubmissionLate(sub, parentItem, isUnitTest) {
+  const dueStr = isUnitTest ? parentItem?.date : parentItem?.dueDate;
+  if (!dueStr || !sub?.submittedAt) return false;
+  const dueEndMs = new Date(`${dueStr}T23:59:59`).getTime();
+  return Number.isFinite(dueEndMs) && sub.submittedAt > dueEndMs;
+}
+
 function renderRanking() {
   const container = document.getElementById("rankingList");
   if (!container) return;
@@ -1854,6 +1864,7 @@ function renderRanking() {
   const sourceItems = isUnitTest ? state.unitTests : state.assignments;
   const sourceSubs = isUnitTest ? state.unitTestSubmissions : state.submissions;
   const itemKey = isUnitTest ? "unitTestId" : "assignmentId";
+  const itemMap = new Map(sourceItems.map((item) => [item.id, item]));
 
   const targetIds =
     state.rankingCategoryFilter === "all"
@@ -1864,6 +1875,11 @@ function renderRanking() {
     ? sourceSubs.filter((s) => targetIds.has(s[itemKey]))
     : sourceSubs;
 
+  const scopedMaterials =
+    !isUnitTest && state.rankingCategoryFilter !== "all"
+      ? state.materials.filter((m) => m.subject === state.rankingCategoryFilter)
+      : state.materials;
+
   const studentNames = new Set(state.accounts.filter((a) => a.role === "student").map((a) => a.name));
   scopedSubmissions.forEach((s) => {
     if (s.studentName) studentNames.add(s.studentName);
@@ -1872,12 +1888,35 @@ function renderRanking() {
   const rows = Array.from(studentNames).map((name) => {
     const subs = scopedSubmissions.filter((s) => s.studentName === name);
     const evaluated = subs.filter((s) => Number.isFinite(s.score));
-    const totalScore = evaluated.reduce((sum, s) => sum + s.score, 0);
-    const avgScore = evaluated.length > 0 ? Math.round((totalScore / evaluated.length) * 10) / 10 : 0;
+
+    let lateCount = 0;
+    let latePenalty = 0;
+    let adjustedEvalTotal = 0;
+
+    for (const s of evaluated) {
+      const parent = itemMap.get(s[itemKey]);
+      const late = isSubmissionLate(s, parent, isUnitTest);
+      if (late) {
+        lateCount += 1;
+        latePenalty += LATE_SUBMISSION_PENALTY;
+      }
+      adjustedEvalTotal += Math.max(0, s.score - (late ? LATE_SUBMISSION_PENALTY : 0));
+    }
+
+    const sharedCount = scopedMaterials.filter((m) => m.uploader === name).length;
+    const materialBonus = sharedCount * MATERIAL_SHARE_BONUS;
+
+    const totalScore = adjustedEvalTotal + materialBonus;
+    const avgScore = evaluated.length > 0 ? Math.round((adjustedEvalTotal / evaluated.length) * 10) / 10 : 0;
+
     return {
       name,
       submittedCount: subs.length,
       evaluatedCount: evaluated.length,
+      lateCount,
+      latePenalty,
+      sharedCount,
+      materialBonus,
       totalScore,
       avgScore
     };
@@ -1929,6 +1968,8 @@ function renderRanking() {
             <div class="ranking-student-name">
               ${escapeHtml(r.name)}
               ${isMe ? `<span class="tag tag-blue">나</span>` : ""}
+              ${r.lateCount > 0 ? `<span class="tag tag-red">⏰ 기한초과 ${r.lateCount}건 (-${r.latePenalty}점)</span>` : ""}
+              ${r.sharedCount > 0 ? `<span class="tag tag-green">📚 자료공유 ${r.sharedCount}건 (+${r.materialBonus}점)</span>` : ""}
             </div>
             <div class="hint">제출 ${r.submittedCount}건 · 평가 완료 ${r.evaluatedCount}건</div>
           </div>
