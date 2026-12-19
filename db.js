@@ -261,12 +261,13 @@ const DEFAULT_STUDENT_ROSTER = [
 
 function buildDefaultStudentAccounts() {
   return DEFAULT_STUDENT_ROSTER.map((name, idx) => {
-    const num = idx + 1;
+    const num = idx < 3 ? idx + 1 : idx + 2; // 4번 제외 (1~3, 5~21)
     return {
       id: `acc_stu_${num}`,
       username: `student${num}`,
       password: "1234",
       name,
+      studentNumber: num,
       role: "student",
       createdAt: Date.now() + idx
     };

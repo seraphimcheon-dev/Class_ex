@@ -305,8 +305,8 @@ async function loadAllData() {
     });
     await dbPut(STORES.META, { key: "teacher_pw_reset_v1", value: true });
   }
-  // One-time student roster update (20 students in ㄱ, ㄴ, ㄷ order, student1~student20)
-  const rosterFlag = await dbGet(STORES.META, "roster_seed_20_v2");
+  // One-time student roster update (20 students in ㄱ, ㄴ, ㄷ order, 4번 제외: student1~3, student5~21)
+  const rosterFlag = await dbGet(STORES.META, "roster_seed_20_v3");
   if (!rosterFlag) {
     const allAccs = await dbGetAll(STORES.ACCOUNTS);
     for (const acc of allAccs) {
@@ -317,7 +317,7 @@ async function loadAllData() {
     for (const stuAcc of buildDefaultStudentAccounts()) {
       await dbPut(STORES.ACCOUNTS, stuAcc);
     }
-    await dbPut(STORES.META, { key: "roster_seed_20_v2", value: true });
+    await dbPut(STORES.META, { key: "roster_seed_20_v3", value: true });
   }
   const [assignments, submissions, materials, announcements, notifications, comments, accounts, discussions, discussionMessages, groups, groupMessages, boardPosts, album, classes, unitTests, unitTestSubmissions] = await Promise.all([
     dbGetAll(STORES.ASSIGNMENTS),
@@ -3409,7 +3409,7 @@ function exportStudentRosterCsv() {
     const totalScore = evaluated.reduce((sum, s) => sum + s.score, 0);
     const avgScore = evaluated.length > 0 ? Math.round((totalScore / evaluated.length) * 10) / 10 : 0;
     return [
-      idx + 1,
+      stu.studentNumber ?? (idx + 1),
       className,
       stu.name,
       stu.username,
