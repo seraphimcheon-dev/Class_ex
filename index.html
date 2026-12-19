@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>반짝 학급방 - 과제·자료·알림 관리</title>
+  <link rel="stylesheet" href="styles.css?v=10" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo">
+          <span class="logo-icon" aria-hidden="true">🎒</span>
+          <div>
+            <h1>반짝 학급방</h1>
+            <p class="subtitle">과제 제출 · 자료 공유 · 알림장</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <select id="classSelector" class="select-input hidden" title="학급(연도) 선택"></select>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="btnOpenClassManager">🏫 학급 개설</button>
+        <div class="user-badge" id="currentUserBadge">🧒 로그인 필요</div>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="btnOpenAccountManager">👥 계정 관리</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="btnLogout">로그아웃</button>
+
+        <button type="button" class="icon-btn notif-btn" id="btnNotifDrawer" aria-label="알림 열기">
+          🔔
+          <span class="badge hidden" id="notifUnreadBadge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="주요 메뉴">
+      <button type="button" class="nav-tab active" data-tab="dashboard">🏠 홈 · 알림</button>
+      <button type="button" class="nav-tab" data-tab="assignments">📝 과제방</button>
+      <button type="button" class="nav-tab" data-tab="unittests">📊 단원평가</button>
+      <button type="button" class="nav-tab" data-tab="materials">📚 자료실</button>
+      <button type="button" class="nav-tab" data-tab="announcements">📢 알림장</button>
+      <button type="button" class="nav-tab" data-tab="discussions">💬 토론방</button>
+      <button type="button" class="nav-tab" data-tab="groups">👥 모둠 회의</button>
+      <button type="button" class="nav-tab" data-tab="boardposts">📋 활동 게시판</button>
+      <button type="button" class="nav-tab" data-tab="album">🖼️ 앨범</button>
+      <button type="button" class="nav-tab" data-tab="board">🖍️ 판서칠판</button>
+      <button type="button" class="nav-tab" data-tab="ranking">🏆 순위</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div id="archivedClassBanner" class="info-box hidden" style="margin-bottom:14px;"></div>
+      <!-- Tab 1: Dashboard / Home -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="hero-banner">
+          <div>
+            <h2 id="welcomeTitle">안녕! 오늘의 학급 소식을 확인해 볼까요?</h2>
+            <p id="welcomeDesc">제출해야 할 과제와 선생님이 올린 자료, 알림장을 한눈에 볼 수 있어요.</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btnQuickSubmit">+ 과제 제출하기</button>
+            <button type="button" class="btn btn-secondary hidden" id="btnQuickNewAssignment">+ 새 과제 만들기</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="dashboard-columns">
+          <div class="card">
+            <div class="card-header">
+              <h3>⏰ 다가오는 과제</h3>
+              <button type="button" class="link-btn" data-goto="assignments">전체 보기 →</button>
+            </div>
+            <div id="dashboardAssignments" class="list-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>📢 최근 알림장</h3>
+              <button type="button" class="link-btn" data-goto="announcements">전체 보기 →</button>
+            </div>
+            <div id="dashboardAnnouncements" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Assignments -->
+      <section class="tab-panel" id="tab-assignments">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>📝 과제방</h2>
+            <div class="filter-pills" id="assignmentSubjectFilter"></div>
+          </div>
+          <div class="toolbar-right" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="btnOpenCategoryManagerAssign">🏷️ 카테고리 관리</button>
+            <button type="button" class="btn btn-primary hidden" id="btnOpenCreateAssignment">+ 새 과제 등록</button>
+          </div>
+        </div>
+
+        <div id="assignmentsList" class="cards-grid"></div>
+      </section>
+
+      <!-- Tab: Unit Tests (Independent Menu) -->
+      <section class="tab-panel" id="tab-unittests">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>📊 단원평가</h2>
+            <div class="filter-pills" id="unitTestSubjectFilter"></div>
+          </div>
+          <div class="toolbar-right" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="btnOpenUnitSubManager">🏷️ 과목 관리 (5개)</button>
+            <button type="button" class="btn btn-primary hidden" id="btnOpenCreateUnitTest">+ 단원평가 등록</button>
+          </div>
+        </div>
+
+        <div id="unitTestsList" class="cards-grid"></div>
+      </section>
+
+      <!-- Tab 3: Shared Materials -->
+      <section class="tab-panel" id="tab-materials">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>📚 자료실</h2>
+            <input type="search" id="materialSearchInput" class="search-input" placeholder="자료 제목, 설명 검색..." />
+            <select id="materialTypeFilter" class="select-input">
+              <option value="all">모든 파일</option>
+              <option value="video">영상</option>
+              <option value="image">사진</option>
+              <option value="pdf">PDF</option>
+            </select>
+          </div>
+          <div class="toolbar-right" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="btnOpenCategoryManagerMat">🏷️ 카테고리 관리</button>
+            <button type="button" class="btn btn-primary" id="btnOpenUploadMaterial">+ 자료 공유하기</button>
+          </div>
+        </div>
+
+        <div class="filter-pills" id="materialCategoryFilter" style="margin-bottom:14px;"></div>
+
+        <div id="materialsList" class="cards-grid"></div>
+      </section>
+
+      <!-- Tab 4: Announcements & Notifications -->
+      <section class="tab-panel" id="tab-announcements">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>📢 알림장 &amp; 안내</h2>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-secondary" id="btnEnableBrowserNotif">🔔 브라우저 알림 켜기</button>
+            <button type="button" class="btn btn-primary hidden" id="btnOpenCreateAnnouncement">+ 새 알림 작성</button>
+          </div>
+        </div>
+
+        <div id="announcementsList" class="list-stack"></div>
+      </section>
+
+      <!-- Tab 5: Student Ranking -->
+      <section class="tab-panel" id="tab-ranking">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>🏆 평가 순위</h2>
+            <div class="filter-pills" id="rankingSourceFilter">
+              <button type="button" class="pill active" data-source="assignments">📝 과제방 기준</button>
+              <button type="button" class="pill" data-source="unittests">📊 단원평가 기준</button>
+            </div>
+            <div class="filter-pills" id="rankingSortFilter">
+              <button type="button" class="pill active" data-sort="total">총점 순</button>
+              <button type="button" class="pill" data-sort="avg">평균 점수 순</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <span class="hint">선생님이 부여한 평가 점수(0~100점)를 기준으로 과목/카테고리별·전체 순위가 자동 집계됩니다.</span>
+          </div>
+        </div>
+
+        <div class="filter-pills" id="rankingCategoryFilter" style="margin-bottom:14px;"></div>
+
+        <div class="card">
+          <div id="rankingList" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- Tab 6: Discussion Room -->
+      <section class="tab-panel" id="tab-discussions">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>💬 학급 토론방</h2>
+            <span class="tag tag-green">● 실시간 동기화</span>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-primary hidden" id="btnOpenCreateDiscussion">+ 새 토론방 만들기</button>
+          </div>
+        </div>
+
+        <div class="discussion-layout">
+          <aside class="card discussion-rooms-panel">
+            <div class="card-header">
+              <h3>토론 주제 목록</h3>
+            </div>
+            <div id="discussionRoomsList" class="list-stack"></div>
+          </aside>
+
+          <div class="card discussion-chat-panel" id="discussionRoomView">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 7: Group Meeting Chat -->
+      <section class="tab-panel" id="tab-groups">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>👥 모둠 회의 채팅</h2>
+            <span class="tag tag-green">● 실시간 동기화</span>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-primary hidden" id="btnOpenCreateGroup">+ 새 모둠 만들기</button>
+          </div>
+        </div>
+
+        <div class="discussion-layout">
+          <aside class="card discussion-rooms-panel">
+            <div class="card-header">
+              <h3>내 모둠 목록</h3>
+            </div>
+            <div id="groupsList" class="list-stack"></div>
+          </aside>
+
+          <div class="card discussion-chat-panel" id="groupChatView">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 8: Whiteboard / Chalkboard -->
+      <section class="tab-panel" id="tab-board">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>🖍️ 판서칠판</h2>
+          </div>
+          <div class="toolbar-right" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBoardUndo">↩️ 되돌리기</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBoardClear">🗑️ 모두 지우기</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBoardDownload">💾 이미지 저장</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnBoardShareMaterial">📚 자료실에 공유</button>
+          </div>
+        </div>
+
+        <div class="card board-card">
+          <div class="board-toolbar">
+            <div class="board-tool-group">
+              <span class="hint">배경:</span>
+              <select id="boardBgSelect" class="select-input">
+                <option value="white">화이트보드</option>
+                <option value="chalk">초록 칠판</option>
+                <option value="grid">모눈종이</option>
+              </select>
+            </div>
+
+            <div class="board-tool-group">
+              <span class="hint">도구:</span>
+              <button type="button" class="pill active" id="btnToolPen">✏️ 펜</button>
+              <button type="button" class="pill" id="btnToolEraser">🧹 지우개</button>
+            </div>
+
+            <div class="board-tool-group">
+              <span class="hint">색상:</span>
+              <button type="button" class="color-dot active" data-color="#1e293b" style="background:#1e293b" aria-label="검정"></button>
+              <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff" aria-label="흰색"></button>
+              <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444" aria-label="빨강"></button>
+              <button type="button" class="color-dot" data-color="#3b82f6" style="background:#3b82f6" aria-label="파랑"></button>
+              <button type="button" class="color-dot" data-color="#10b981" style="background:#10b981" aria-label="초록"></button>
+              <button type="button" class="color-dot" data-color="#f59e0b" style="background:#f59e0b" aria-label="노랑"></button>
+              <input type="color" id="boardCustomColor" value="#1e293b" title="사용자 지정 색상" />
+            </div>
+
+            <div class="board-tool-group">
+              <span class="hint">굵기:</span>
+              <input type="range" id="boardPenSize" min="2" max="24" value="4" />
+              <span id="boardPenSizeLabel" class="hint">4px</span>
+            </div>
+          </div>
+
+          <div class="board-canvas-wrap">
+            <canvas id="boardCanvas" width="1120" height="600"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 9: Group Activity Plan Board -->
+      <section class="tab-panel" id="tab-boardposts">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>📋 모둠 활동 게시판</h2>
+            <div class="filter-pills" id="boardPostFilter">
+              <button type="button" class="pill active" data-filter="all">전체 글</button>
+              <button type="button" class="pill" data-filter="mentions">🔔 내가 언급된 글</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-primary" id="btnOpenCreateBoardPost">+ 활동 계획 올리기</button>
+          </div>
+        </div>
+
+        <div id="boardPostsList" class="list-stack"></div>
+      </section>
+
+      <!-- Tab 10: Class Album (Photo & Video) -->
+      <section class="tab-panel" id="tab-album">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h2>🖼️ 학급 앨범</h2>
+            <div class="filter-pills" id="albumTypeFilter">
+              <button type="button" class="pill active" data-type="all">전체</button>
+              <button type="button" class="pill" data-type="image">🖼️ 사진 앨범</button>
+              <button type="button" class="pill" data-type="video">🎬 영상 앨범</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-primary" id="btnOpenUploadAlbum">+ 사진·영상 올리기</button>
+          </div>
+        </div>
+
+        <div id="albumList" class="cards-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Notification Drawer -->
+  <aside class="drawer hidden" id="notifDrawer" aria-label="알림 목록">
+    <div class="drawer-backdrop" id="notifBackdrop"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h3>🔔 알림 센터</h3>
+        <div class="drawer-actions">
+          <button type="button" class="link-btn" id="btnMarkAllRead">모두 읽음</button>
+          <button type="button" class="icon-btn" id="btnCloseNotifDrawer" aria-label="닫기">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="notifList"></div>
+    </div>
+  </aside>
+
+  <!-- Modal: Submit Assignment -->
+  <div class="modal hidden" id="modalSubmitAssignment" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+    <div class="modal-backdrop" data-close-modal="modalSubmitAssignment"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="submitModalTitle">과제 제출하기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalSubmitAssignment">✕</button>
+      </div>
+      <form id="formSubmitAssignment" class="modal-body">
+        <input type="hidden" id="submitAssignmentId" />
+        <div class="info-box" id="submitAssignmentInfo"></div>
+
+        <div class="form-group">
+          <label for="submitStudentName">제출하는 학생 이름</label>
+          <input type="text" id="submitStudentName" required placeholder="예: 김민준" />
+        </div>
+
+        <div class="form-group">
+          <label for="submitFileInput">
+            과제 파일 선택 <span class="hint">(영상 10분 이하 · 사진 · PDF)</span>
+          </label>
+          <div class="dropzone" id="submitDropzone">
+            <input type="file" id="submitFileInput" accept="video/*,image/*,application/pdf,.pdf" required />
+            <div class="dropzone-text">
+              <span class="dropzone-icon">📁</span>
+              <p>여기를 클릭하거나 파일을 끌어다 놓으세요</p>
+              <small>지원 형식: 영상(최대 10분 이하), 사진(JPG/PNG/WEBP 등), PDF</small>
+            </div>
+          </div>
+          <div id="submitFileValidation" class="validation-msg hidden"></div>
+          <div id="submitFilePreview" class="file-preview hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="submitNote">선생님께 전하는 말 (선택)</label>
+          <textarea id="submitNote" rows="2" placeholder="과제를 하면서 느낀 점이나 궁금한 점을 적어보세요."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalSubmitAssignment">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmSubmit">제출하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Assignment (Teacher) -->
+  <div class="modal hidden" id="modalCreateAssignment" role="dialog" aria-modal="true" aria-labelledby="createAssignmentTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateAssignment"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createAssignmentTitle">새 과제 만들기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateAssignment">✕</button>
+      </div>
+      <form id="formCreateAssignment" class="modal-body">
+        <div class="form-group">
+          <label for="newAssignTitle">과제 제목</label>
+          <input type="text" id="newAssignTitle" required placeholder="예: 내가 좋아하는 책 소개 영상 찍기" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newAssignSubject">과목</label>
+            <select id="newAssignSubject"></select>
+          </div>
+          <div class="form-group">
+            <label for="newAssignDue">마감일</label>
+            <input type="date" id="newAssignDue" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>제출 가능 파일 형식</label>
+          <div class="checkbox-row">
+            <label><input type="checkbox" name="allowedTypes" value="video" checked /> 영상 (10분 이하)</label>
+            <label><input type="checkbox" name="allowedTypes" value="image" checked /> 사진</label>
+            <label><input type="checkbox" name="allowedTypes" value="pdf" checked /> PDF</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newAssignDesc">과제 안내 설명</label>
+          <textarea id="newAssignDesc" rows="3" required placeholder="학생들이 해야 할 과제 내용을 자세히 적어주세요."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateAssignment">취소</button>
+          <button type="submit" class="btn btn-primary">과제 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: View Submissions / Preview -->
+  <div class="modal hidden" id="modalSubmissions" role="dialog" aria-modal="true" aria-labelledby="submissionsModalTitle">
+    <div class="modal-backdrop" data-close-modal="modalSubmissions"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="submissionsModalTitle">제출된 과제 목록</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalSubmissions">✕</button>
+      </div>
+      <div class="modal-body" id="submissionsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Upload Material -->
+  <div class="modal hidden" id="modalUploadMaterial" role="dialog" aria-modal="true" aria-labelledby="uploadMaterialTitle">
+    <div class="modal-backdrop" data-close-modal="modalUploadMaterial"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="uploadMaterialTitle">자료 공유하기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalUploadMaterial">✕</button>
+      </div>
+      <form id="formUploadMaterial" class="modal-body">
+        <div class="form-group">
+          <label for="matTitle">자료 제목</label>
+          <input type="text" id="matTitle" required placeholder="예: 3단원 분수 개념 정리 PDF" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="matSubject">과목/분류</label>
+            <select id="matSubject"></select>
+          </div>
+          <div class="form-group">
+            <label for="matUploader">올린이</label>
+            <input type="text" id="matUploader" required placeholder="선생님 또는 학생 이름" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="matFileInput">파일 선택 <span class="hint">(영상 10분 이하 · 사진 · PDF)</span></label>
+          <input type="file" id="matFileInput" accept="video/*,image/*,application/pdf,.pdf" required />
+          <div id="matFileValidation" class="validation-msg hidden"></div>
+        </div>
+        <div class="form-group">
+          <label for="matDesc">자료 설명</label>
+          <textarea id="matDesc" rows="2" placeholder="자료에 대한 간단한 설명을 적어주세요."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalUploadMaterial">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmMaterial">공유하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Announcement -->
+  <div class="modal hidden" id="modalCreateAnnouncement" role="dialog" aria-modal="true" aria-labelledby="createAnnouncementTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateAnnouncement"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createAnnouncementTitle">새 알림장 작성</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateAnnouncement">✕</button>
+      </div>
+      <form id="formCreateAnnouncement" class="modal-body">
+        <div class="form-group">
+          <label for="annTitle">제목</label>
+          <input type="text" id="annTitle" required placeholder="예: 이번 주 금요일 현장체험학습 준비물 안내" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="annPriority">중요도</label>
+            <select id="annPriority">
+              <option value="normal">일반 안내</option>
+              <option value="important">중요 (상단 고정)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="annAuthor">작성자</label>
+            <input type="text" id="annAuthor" value="담임 선생님" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="annBody">내용</label>
+          <textarea id="annBody" rows="4" required placeholder="학생과 학부모님께 안내할 내용을 입력하세요."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateAnnouncement">취소</button>
+          <button type="submit" class="btn btn-primary">알림 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Media Preview -->
+  <div class="modal hidden" id="modalPreview" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-backdrop" data-close-modal="modalPreview"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="previewModalTitle">미리보기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalPreview">✕</button>
+      </div>
+      <div class="modal-body" id="previewModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Login Gate -->
+  <div class="login-gate" id="loginGate">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="logo-icon">🎒</span>
+        <h2>반짝 학급방 로그인</h2>
+        <p class="subtitle">담임 선생님이 발급한 아이디와 비밀번호로 로그인하세요.</p>
+      </div>
+      <form id="formLogin" class="modal-body" style="padding:0;">
+        <div class="form-group">
+          <label for="loginUsername">아이디</label>
+          <input type="text" id="loginUsername" required autocomplete="username" placeholder="아이디 입력" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">비밀번호</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="비밀번호 입력" />
+        </div>
+        <div id="loginErrorMsg" class="validation-msg error hidden"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">로그인</button>
+      </form>
+      <div class="info-box" style="margin-top:14px;font-size:0.82rem;">
+        <strong>초기 안내 계정</strong> (담임 선생님 로그인 후 변경 가능)<br />
+        • 담임 선생님: <code>teacher</code> / <code>1234</code><br />
+        • 학생 예시: <code>minjun</code> (김민준), <code>seoyeon</code> (이서연) / <code>1234</code>
+        <div style="margin-top:8px;">
+          <button type="button" class="link-btn" id="btnResetTeacherAccount" style="font-size:0.78rem;">🔧 교사 계정이 안 될 때 (teacher / 1234로 복구)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Teacher Account Management -->
+  <div class="modal hidden" id="modalAccountManager" role="dialog" aria-modal="true" aria-labelledby="accountManagerTitle">
+    <div class="modal-backdrop" data-close-modal="modalAccountManager"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="accountManagerTitle">👥 학급 로그인 계정 관리 (담임 전용)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalAccountManager">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          담임 선생님이 학생들의 로그인 아이디·비밀번호를 발급, 수정, 삭제할 수 있습니다.
+        </div>
+
+        <form id="formAddAccount" class="account-add-form">
+          <h4 style="margin:0 0 8px;">+ 새 학생 계정 추가</h4>
+          <div class="account-form-grid">
+            <input type="text" id="newAccName" required placeholder="학생 이름 (예: 홍길동)" />
+            <input type="text" id="newAccUsername" required placeholder="로그인 아이디 (예: gildong)" />
+            <input type="text" id="newAccPassword" required placeholder="비밀번호 (예: 1234)" />
+            <button type="submit" class="btn btn-primary btn-sm">추가</button>
+          </div>
+        </form>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;">
+            <h4 style="margin:0;">등록된 계정 목록</h4>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportStudentsExcel">📥 학생 명단 엑셀(CSV) 다운로드</button>
+          </div>
+          <div id="accountManagerList" class="list-stack"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create Discussion Room -->
+  <div class="modal hidden" id="modalCreateDiscussion" role="dialog" aria-modal="true" aria-labelledby="createDiscussionTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateDiscussion"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createDiscussionTitle">새 토론방 만들기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateDiscussion">✕</button>
+      </div>
+      <form id="formCreateDiscussion" class="modal-body">
+        <div class="form-group">
+          <label for="newDiscTitle">토론 주제</label>
+          <input type="text" id="newDiscTitle" required placeholder="예: 교실 내 1인 1역할, 어떻게 정하는 게 좋을까요?" />
+        </div>
+        <div class="form-group">
+          <label for="newDiscMode">토론 방식</label>
+          <select id="newDiscMode">
+            <option value="debate">찬반 토론 (찬성 / 반대 / 자유 의견)</option>
+            <option value="free">자유 토론 (자유 의견 나누기)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="newDiscDesc">토론 안내</label>
+          <textarea id="newDiscDesc" rows="3" required placeholder="토론 규칙이나 참고할 내용을 적어주세요."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateDiscussion">취소</button>
+          <button type="submit" class="btn btn-primary">토론방 열기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Group -->
+  <div class="modal hidden" id="modalCreateGroup" role="dialog" aria-modal="true" aria-labelledby="createGroupTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateGroup"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createGroupTitle">새 모둠 만들기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateGroup">✕</button>
+      </div>
+      <form id="formCreateGroup" class="modal-body">
+        <div class="form-group">
+          <label for="newGroupName">모둠 이름</label>
+          <input type="text" id="newGroupName" required placeholder="예: 3모둠 (무지개)" />
+        </div>
+        <div class="form-group">
+          <label for="newGroupTopic">회의 주제</label>
+          <input type="text" id="newGroupTopic" required placeholder="예: 환경 보호 캠페인 포스터 기획" />
+        </div>
+        <div class="form-group">
+          <label>모둠원 선택</label>
+          <div id="newGroupMembersWrap" class="checkbox-row"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateGroup">취소</button>
+          <button type="submit" class="btn btn-primary">모둠 만들기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Category Manager (Teacher) -->
+  <div class="modal hidden" id="modalCategoryManager" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle">
+    <div class="modal-backdrop" data-close-modal="modalCategoryManager"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="categoryManagerTitle">🏷️ 과제방 · 자료실 카테고리 관리 (최대 20개)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCategoryManager">✕</button>
+      </div>
+      <form id="formCategoryManager" class="modal-body">
+        <div class="info-box">
+          기본 13개 항목(국어, 수학, 사회, 과학, 도덕, 실과, 음악, 미술, 자율, 공모전, 토론, 동아리, 진로) 외 나머지 7개 항목(14~20번)을 자유롭게 추가·변경할 수 있습니다. (빈 칸으로 두면 해당 슬롯은 표시되지 않습니다.)
+        </div>
+        <div id="categorySlotsGrid" class="form-row"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+        <div>
+          <h4 style="margin:0 0 6px;">📝 단원평가 하위 과목 (최대 5개)</h4>
+          <p class="hint" style="margin:0 0 10px;">기본 3개 과목(국어, 수학, 사회) 외 나머지 2개 과목(4~5번)을 자유롭게 추가·변경할 수 있습니다.</p>
+          <div id="unitSubSlotsGrid" class="form-row"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnResetCategories">기본값 복원</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCategoryManager">취소</button>
+          <button type="submit" class="btn btn-primary">카테고리 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Group Activity Plan Post -->
+  <div class="modal hidden" id="modalCreateBoardPost" role="dialog" aria-modal="true" aria-labelledby="createBoardPostTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateBoardPost"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createBoardPostTitle">📋 모둠 활동 계획 올리기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateBoardPost">✕</button>
+      </div>
+      <form id="formCreateBoardPost" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bpTitle">활동 계획 제목</label>
+            <input type="text" id="bpTitle" required placeholder="예: 1모둠 과학 실험 계획서" />
+          </div>
+          <div class="form-group">
+            <label for="bpGroupName">모둠 선택</label>
+            <select id="bpGroupName"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>관련 학생 언급하기 <span class="hint">(선택한 학생에게 바로 안내 알림이 가요)</span></label>
+          <div id="bpMentionsWrap" class="checkbox-row"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="bpBody">활동 계획 내용 <span class="hint">(본문에 @학생이름 을 적어도 자동 언급됩니다)</span></label>
+          <textarea id="bpBody" rows="4" required placeholder="일시, 장소, 준비물, 모둠원별 역할 등을 적어주세요."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="bpFileInput">첨부 파일 (선택 · 영상 10분↓·사진·PDF)</label>
+          <input type="file" id="bpFileInput" accept="video/*,image/*,application/pdf,.pdf" />
+          <div id="bpFileValidation" class="validation-msg hidden"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateBoardPost">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmBoardPost">게시글 올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Upload Album Photo/Video -->
+  <div class="modal hidden" id="modalUploadAlbum" role="dialog" aria-modal="true" aria-labelledby="uploadAlbumTitle">
+    <div class="modal-backdrop" data-close-modal="modalUploadAlbum"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="uploadAlbumTitle">🖼️ 학급 앨범에 사진·영상 올리기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalUploadAlbum">✕</button>
+      </div>
+      <form id="formUploadAlbum" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="albumTitle">제목</label>
+            <input type="text" id="albumTitle" required placeholder="예: 봄 현장체험학습 단체 사진" />
+          </div>
+          <div class="form-group">
+            <label for="albumMediaKind">앨범 구분</label>
+            <select id="albumMediaKind">
+              <option value="image">🖼️ 사진</option>
+              <option value="video">🎬 영상 (10분 이하)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="albumTag">활동 분류</label>
+            <select id="albumTag">
+              <option value="학급 일상">학급 일상</option>
+              <option value="수업 활동">수업 활동</option>
+              <option value="현장체험학습">현장체험학습</option>
+              <option value="체육·행사">체육·행사</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="albumDate">날짜</label>
+            <input type="date" id="albumDate" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="albumFileInput">사진 또는 영상 선택 <span class="hint">(영상은 10분 이하)</span></label>
+          <input type="file" id="albumFileInput" accept="image/*,video/*" required />
+          <div id="albumFileValidation" class="validation-msg hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="albumDesc">추억 메모 (선택)</label>
+          <textarea id="albumDesc" rows="2" placeholder="함께 기억하고 싶은 이야기를 적어보세요."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalUploadAlbum">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmAlbum">앨범에 올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Academic Year / Class Manager (Teacher) -->
+  <div class="modal hidden" id="modalClassManager" role="dialog" aria-modal="true" aria-labelledby="classManagerTitle">
+    <div class="modal-backdrop" data-close-modal="modalClassManager"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="classManagerTitle">🏫 연도별 학급 개설 및 이전 학급 관리</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalClassManager">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          매년 새 학급을 개설해 운영할 수 있으며, 이전에 운영한 학급을 선택해 지난 과제·자료·앨범·알림장을 언제든 다시 확인할 수 있습니다.
+        </div>
+
+        <form id="formCreateClass" class="account-add-form">
+          <h4 style="margin:0 0 8px;">+ 새 해 학급 개설하기</h4>
+          <div class="account-form-grid">
+            <input type="number" id="newClassYear" min="2020" max="2100" required placeholder="연도 (예: 2027)" />
+            <input type="text" id="newClassName" required placeholder="학급 이름 (예: 2027학년도 5학년 1반)" style="grid-column: span 2;" />
+            <button type="submit" class="btn btn-primary btn-sm">개설</button>
+          </div>
+        </form>
+
+        <div>
+          <h4 style="margin:4px 0 10px;">개설된 학급 목록</h4>
+          <div id="classManagerList" class="list-stack"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create Unit Test (Teacher) -->
+  <div class="modal hidden" id="modalCreateUnitTest" role="dialog" aria-modal="true" aria-labelledby="createUnitTestTitle">
+    <div class="modal-backdrop" data-close-modal="modalCreateUnitTest"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="createUnitTestTitle">📊 새 단원평가 등록</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalCreateUnitTest">✕</button>
+      </div>
+      <form id="formCreateUnitTest" class="modal-body">
+        <div class="form-group">
+          <label for="newUtTitle">단원평가 제목</label>
+          <input type="text" id="newUtTitle" required placeholder="예: 2단원 분수의 나눗셈 단원평가" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newUtSubject">단원평가 과목</label>
+            <select id="newUtSubject"></select>
+          </div>
+          <div class="form-group">
+            <label for="newUtDate">평가일 / 마감일</label>
+            <input type="date" id="newUtDate" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newUtDesc">안내 내용</label>
+          <textarea id="newUtDesc" rows="3" required placeholder="평가 범위, 준비물, 제출 방법 등을 적어주세요."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="newUtFileInput">참고/문제지 파일 (선택 · 영상 10분↓·사진·PDF)</label>
+          <input type="file" id="newUtFileInput" accept="video/*,image/*,application/pdf,.pdf" />
+          <div id="newUtFileValidation" class="validation-msg hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCreateUnitTest">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmCreateUnitTest">단원평가 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Submit Unit Test (Student) -->
+  <div class="modal hidden" id="modalSubmitUnitTest" role="dialog" aria-modal="true" aria-labelledby="submitUnitTestTitle">
+    <div class="modal-backdrop" data-close-modal="modalSubmitUnitTest"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="submitUnitTestTitle">📊 단원평가 결과 제출하기</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalSubmitUnitTest">✕</button>
+      </div>
+      <form id="formSubmitUnitTest" class="modal-body">
+        <input type="hidden" id="submitUtId" />
+        <div class="info-box" id="submitUtInfo"></div>
+        <div class="form-group">
+          <label for="submitUtFileInput">답안지/평가 결과 파일 <span class="hint">(영상 10분↓·사진·PDF)</span></label>
+          <input type="file" id="submitUtFileInput" accept="video/*,image/*,application/pdf,.pdf" required />
+          <div id="submitUtFileValidation" class="validation-msg hidden"></div>
+        </div>
+        <div class="form-group">
+          <label for="submitUtNote">메모 (선택)</label>
+          <textarea id="submitUtNote" rows="2" placeholder="어려웠던 문제나 선생님께 전할 말을 적어보세요."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalSubmitUnitTest">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmSubmitUt">제출하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Unit Test Submissions / Grading (Teacher) -->
+  <div class="modal hidden" id="modalUtSubmissions" role="dialog" aria-modal="true" aria-labelledby="utSubmissionsTitle">
+    <div class="modal-backdrop" data-close-modal="modalUtSubmissions"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="utSubmissionsTitle">📊 단원평가 채점 및 제출 현황</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalUtSubmissions">✕</button>
+      </div>
+      <div class="modal-body" id="utSubmissionsBody"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="db.js?v=10"></script>
+  <script src="app.js?v=10"></script>
+</body>
+</html>
